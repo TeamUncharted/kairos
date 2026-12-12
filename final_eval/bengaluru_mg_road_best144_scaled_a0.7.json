@@ -1,0 +1,97 @@
+{
+  "residual_alpha": 0.7,
+  "sat_alpha": null,
+  "net": "net/bengaluru_mg_road.net.xml",
+  "route": "demand/bengaluru_mg_road.rou.xml",
+  "duration": 1200,
+  "warmup": 0,
+  "scale": 1.0,
+  "blockage": false,
+  "wrong_side": false,
+  "enable_shield": true,
+  "seeds": [
+    42,
+    43
+  ],
+  "model": "models/kairos_v56_full_s42_best.pt",
+  "per_seed": {
+    "kairos_v4": [
+      {
+        "timeloss_s": 449.0153759398496,
+        "timeloss_p95_s": 999.695,
+        "acc_wait_s": 342.5883458646617,
+        "wait_p95_s": 943.8499999999999,
+        "idle_co2_kg": 621.7098004544877,
+        "tot_co2_kg": 1167.922422329259,
+        "amb_s": 618.3333333333334,
+        "arrived": 784,
+        "pending": 11,
+        "teleports": 34,
+        "vetoes": 10,
+        "veto_blocked": 0,
+        "veto_spill": 4,
+        "veto_wrong": 6,
+        "collisions": 0,
+        "emerg_stops": 0,
+        "box_stuck_s": 25111,
+        "ws_conflicts": 0
+      },
+      {
+        "timeloss_s": 453.2832052483599,
+        "timeloss_p95_s": 1002.265,
+        "acc_wait_s": 344.0402999062793,
+        "wait_p95_s": 930.0999999999998,
+        "idle_co2_kg": 629.4894067528006,
+        "tot_co2_kg": 1164.4304008054255,
+        "amb_s": 618.3333333333334,
+        "arrived": 774,
+        "pending": 8,
+        "teleports": 43,
+        "vetoes": 20,
+        "veto_blocked": 0,
+        "veto_spill": 18,
+        "veto_wrong": 2,
+        "collisions": 0,
+        "emerg_stops": 0,
+        "box_stuck_s": 22738,
+        "ws_conflicts": 0
+      }
+    ]
+  },
+  "summary": {
+    "kairos_v4": {
+      "timeloss_s": {
+        "mean": 451.14929059410474,
+        "std": 3.0178110449943074
+      },
+      "timeloss_p95_s": {
+        "mean": 1000.98,
+        "std": 1.8172644276493821
+      },
+      "acc_wait_s": {
+        "mean": 343.31432288547046,
+        "std": 1.0266865487990375
+      },
+      "tot_co2_kg": {
+        "mean": 1166.1764115673423,
+        "std": 2.469232099552049
+      },
+      "amb_s": {
+        "mean": 618.3333333333334,
+        "std": 0.0
+      },
+      "arrived": {
+        "mean": 779.0,
+        "std": 7.0710678118654755
+      },
+      "pending": {
+        "mean": 9.5,
+        "std": 2.1213203435596424
+      },
+      "box_stuck_s": {
+        "mean": 23924.5,
+        "std": 1677.9643917556773
+      }
+    }
+  }
+}
