@@ -1,0 +1,78 @@
+[
+  {
+    "city": "Delhi CP",
+    "timeloss_s": {
+      "fixed": 387.6,
+      "actuated": 491.3,
+      "maxpressure": 516.4,
+      "prior_only": 442.4,
+      "kairos": 339.7
+    },
+    "ambulance_s": {
+      "fixed": 183.2,
+      "actuated": 165.7,
+      "maxpressure": 158.6,
+      "prior_only": 148.2,
+      "kairos": 151.5
+    },
+    "kairos_vs_fixed_delay_pct": -12.3,
+    "paired_t_p": 0.03651
+  },
+  {
+    "city": "Hyderabad Abids",
+    "timeloss_s": {
+      "fixed": 422.0,
+      "actuated": 361.9,
+      "maxpressure": 367.1,
+      "prior_only": 318.8,
+      "kairos": 325.2
+    },
+    "ambulance_s": {
+      "fixed": 241.5,
+      "actuated": 223.5,
+      "maxpressure": 127.1,
+      "prior_only": 101.7,
+      "kairos": 99.9
+    },
+    "kairos_vs_fixed_delay_pct": -22.9,
+    "paired_t_p": 0.00019
+  },
+  {
+    "city": "Chennai OMR",
+    "timeloss_s": {
+      "fixed": 631.3,
+      "actuated": 602.9,
+      "maxpressure": 614.5,
+      "prior_only": 554.3,
+      "kairos": 559.6
+    },
+    "ambulance_s": {
+      "fixed": 533.2,
+      "actuated": 256.8,
+      "maxpressure": 189.3,
+      "prior_only": 105.5,
+      "kairos": 101.3
+    },
+    "kairos_vs_fixed_delay_pct": -11.3,
+    "paired_t_p": 0.0016
+  },
+  {
+    "city": "Bengaluru MG Road",
+    "timeloss_s": {
+      "fixed": 500.9,
+      "actuated": 407.8,
+      "maxpressure": 518.4,
+      "prior_only": 384.3,
+      "kairos": 419.0
+    },
+    "ambulance_s": {
+      "fixed": 572.6,
+      "actuated": 577.5,
+      "maxpressure": 610.0,
+      "prior_only": 584.9,
+      "kairos": 485.0
+    },
+    "kairos_vs_fixed_delay_pct": -16.4,
+    "paired_t_p": 0.00485
+  }
+]

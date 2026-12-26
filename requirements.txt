@@ -1,0 +1,12 @@
+# SUMO binaries must be installed separately: https://sumo.dlr.de/docs/Downloads.php
+
+numpy>=1.26
+torch>=2.2
+torch-geometric>=2.5
+gymnasium>=0.29
+opencv-python>=4.9
+ultralytics>=8.1
+sumolib>=1.19
+traci>=1.19
+pytest>=8.0
+matplotlib>=3.8
