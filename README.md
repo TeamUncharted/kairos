@@ -88,42 +88,22 @@ These are simulation results, not a field safety certification.
 
 ```text
 kairos/
-├── .gitattributes
-├── .gitignore
-├── LICENSE
-├── THIRD_PARTY_NOTICES.md
-├── README.md
-├── requirements.txt
 ├── src/
-│   ├── __init__.py
-│   ├── env/
-│   │   ├── graph_builder.py
-│   │   ├── sumo_env.py
-│   │   └── safety_shield.py
-│   ├── model/
-│   │   └── unified_policy.py
-│   ├── baselines/
-│   │   └── controllers.py
-│   ├── edge/
-│   │   ├── runtime.py
-│   │   └── cctv_adapter.py
+│   ├── env/          SUMO environment, graph builder, safety shield
+│   ├── model/        GATv2 and GRU policy
+│   ├── baselines/    fixed-time, actuated and MaxPressure controllers
+│   ├── edge/         edge runtime and CCTV adapter
 │   ├── train.py
 │   └── evaluate.py
 ├── tests/
-│   ├── test_graph_builder.py
-│   └── test_edge_runtime.py
-├── models/
-├── net/
-├── demand/
-├── final_eval/
+├── models/           trained checkpoints and validation log
+├── net/              SUMO road networks
+├── demand/           vehicle routes
+├── final_eval/       raw benchmark results
+├── scripts/          figure generation
 ├── paper_figures/
-├── scripts/
-│   └── make_figures.py
 ├── assets/
-└── docs/
-    ├── OSM_DATA_NOTICE.md
-    ├── RESULTS_PROVENANCE.md
-    └── benchmark_summary.json
+└── docs/             data notice, result notes, summary
 ```
 
 ## Setup
