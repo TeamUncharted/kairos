@@ -3,8 +3,19 @@ import math
 import os
 import time
 
-import cv2
 import numpy as np
+
+try:
+    import cv2
+except ImportError:  # opencv-python is optional for the non-camera tests
+    cv2 = None
+
+
+def _require_cv2():
+    if cv2 is None:
+        raise RuntimeError(
+            "opencv-python is required for the CCTV adapter. Install it with: pip install opencv-python"
+        )
 
 from src.edge.runtime import KairosEdgeController
 from src.env.graph_builder import MAX_GREEN_PHASES
@@ -17,6 +28,7 @@ class LaneVisionExtractor:
     """Per-approach N/S/E/W counts, queues, speed and occupancy from a single camera."""
 
     def __init__(self, width: int, height: int, roi_preset: str = "overhead", use_yolo: bool = True, yolo_weights: str = "yolov8n.pt"):
+        _require_cv2()
         self.w = width
         self.h = height
         self.rois = self._build_rois(width, height, roi_preset)
@@ -178,6 +190,7 @@ def build_edge_features_from_cctv(
 
 
 def run_cctv_pipeline(args):
+    _require_cv2()
     if args.camera == (args.video is not None):
         raise ValueError("Choose exactly one video source: --camera or --video.")
     if not math.isfinite(args.decision_interval) or args.decision_interval <= 0:

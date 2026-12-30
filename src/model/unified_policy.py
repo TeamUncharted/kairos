@@ -1,7 +1,23 @@
+import inspect
+import typing
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.distributions import Categorical
+
+# torch-geometric 2.8 calls typing._eval_type with 3 arguments while building its
+# message inspector. Python 3.14+ made type_params a required 4th argument, so the
+# inspector raises TypeError. Forward the old call with an empty type_params tuple.
+_orig_eval_type = typing._eval_type
+_eval_params = inspect.signature(_orig_eval_type).parameters
+if "type_params" in _eval_params and _eval_params["type_params"].default is inspect.Parameter.empty:
+    def _compat_eval_type(value, globalns, localns, type_params=None, *args, **kwargs):
+        if type_params is None:
+            type_params = ()
+        return _orig_eval_type(value, globalns, localns, type_params, *args, **kwargs)
+    typing._eval_type = _compat_eval_type
+
 from torch_geometric.nn import GATv2Conv
 
 from src.env.graph_builder import MAX_GREEN_PHASES

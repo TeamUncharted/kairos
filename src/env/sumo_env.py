@@ -257,6 +257,11 @@ def select_safe_fallback(
         best_a = max(safe_candidates, key=lambda idx: float(phase_scores[idx]))
         return g_phases[best_a], best_a
 
+    # Every green phase serves a lane with a wrong-side conflict. No green phase is
+    # safe, so signal all-red to the caller instead of keeping a conflicting green on.
+    if g_phases and not no_wrong_side:
+        return None, -1
+
     pool = no_wrong_side if no_wrong_side else list(range(len(g_phases)))
     occ_scores = [
         (shield.max_downstream_occupancy(tl, raw_phases[g_phases[a_i]].state), -float(phase_scores[a_i]), a_i)
@@ -315,6 +320,8 @@ class KairosGraphEnv(gym.Env):
         self._out_lanes = {}
         self._all_monitored_lanes = set()
         self._raw_logics = {}
+        self._tl_program = {}
+        self._all_red_tls = set()
         self._links_cache = {}
         self._lane_sub_data = {}
         self._lane_to_edge = {}
@@ -361,6 +368,8 @@ class KairosGraphEnv(gym.Env):
         self._in_lanes.clear()
         self._out_lanes.clear()
         self._raw_logics.clear()
+        self._tl_program.clear()
+        self._all_red_tls.clear()
         self._links_cache.clear()
         self._all_monitored_lanes.clear()
         self._lane_to_edge.clear()
@@ -368,6 +377,7 @@ class KairosGraphEnv(gym.Env):
         for i, tl in enumerate(self.tls_ids):
             logics = traci.trafficlight.getAllProgramLogics(tl)
             self._raw_logics[tl] = logics[0]
+            self._tl_program[tl] = traci.trafficlight.getProgram(tl)
             gp = get_safe_green_phases(self.graph, tl, self._raw_logics[tl].phases)
             self._node_min_green[i] = float(
                 self.min_green if len(gp) <= 2 else max(self.min_green, MIN_SWITCH_GAP_MULTI)
@@ -481,6 +491,12 @@ class KairosGraphEnv(gym.Env):
 
         for tl in self.tls_ids:
             gp = get_safe_green_phases(self.graph, tl, self._raw_logics[tl].phases)
+            if tl in self._all_red_tls:
+                try:
+                    traci.trafficlight.setProgram(tl, self._tl_program[tl])
+                except Exception:
+                    pass
+                self._all_red_tls.discard(tl)
             if gp:
                 traci.trafficlight.setPhase(tl, gp[0])
                 traci.trafficlight.setPhaseDuration(tl, HOLD_SECONDS)
@@ -532,6 +548,13 @@ class KairosGraphEnv(gym.Env):
                 needs_yellow[tl] = False
                 continue
             raw_phases = self._raw_logics[tl].phases
+            if tl in self._all_red_tls:
+                # leaving an all-red hold: restore the original program before setPhase
+                try:
+                    traci.trafficlight.setProgram(tl, self._tl_program[tl])
+                except Exception:
+                    pass
+                self._all_red_tls.discard(tl)
             if self._curr_action_idx[i] >= len(g_phases):
                 self._curr_action_idx[i] = int(self._curr_action_idx[i]) % len(g_phases)
             curr_raw = g_phases[self._curr_action_idx[i]]
@@ -563,6 +586,17 @@ class KairosGraphEnv(gym.Env):
                             self._last_phase_pressures[i], int(self._curr_action_idx[i]),
                             float(self._green_timer[i]), saturated=sat,
                         )
+
+            if chosen_raw is None:
+                # All green phases serve a wrong-side lane: hold all-red and keep the
+                # current green action index so recovery can resume from it.
+                its = self.shield.all_red_state(tl)
+                if len(its) > 0:
+                    traci.trafficlight.setRedYellowGreenState(tl, its)
+                    self._all_red_tls.add(tl)
+                target_raw_greens[tl] = curr_raw
+                needs_yellow[tl] = False
+                continue
 
             target_raw_greens[tl] = chosen_raw
             if chosen_raw != curr_raw:

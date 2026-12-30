@@ -31,6 +31,7 @@ from src.env.sumo_env import (
 from src.model.unified_policy import UnifiedTrafficActorCritic
 
 _ckpt_logged = False
+ALL_RED_MAX_HOLD = 30  # seconds an all-red wrong-side fallback may be held before release
 
 
 def resolve_checkpoint_path(path: str) -> str:
@@ -200,10 +201,12 @@ def run_single_eval(
         tls_set = set(tls_ids)
 
         in_lanes, out_lanes, raw_logics, links_cache, lane_to_edge = {}, {}, {}, {}, {}
+        program_ids = {}
         safe_green_map = {}
         monitored_lanes = set()
         for tl in tls_ids:
             raw_logics[tl] = traci.trafficlight.getAllProgramLogics(tl)[0]
+            program_ids[tl] = traci.trafficlight.getProgram(tl)
             safe_green_map[tl] = get_safe_green_phases(graph, tl, raw_logics[tl].phases)
             links = traci.trafficlight.getControlledLinks(tl)
             links_cache[tl] = links
@@ -304,6 +307,8 @@ def run_single_eval(
             pending_green = [None] * len(tls_ids)
             last_logits_np = None
             last_sat_flags = np.zeros(len(tls_ids), dtype=bool)
+            all_red = np.zeros(len(tls_ids), dtype=bool)
+            all_red_start = np.zeros(len(tls_ids), dtype=np.int32)
 
             for tl in tls_ids:
                 gp = safe_green_map[tl]
@@ -428,6 +433,61 @@ def run_single_eval(
                         curr_raw = g_phases[curr_act[i]]
                         sat = bool(sat_flags[i])
 
+                        if all_red[i]:
+                            # Currently all-red from the wrong-side fallback. Exit only when a
+                            # safe green phase exists (or an emergency override arrives), or
+                            # after ALL_RED_MAX_HOLD seconds to avoid a permanent deadlock.
+                            exit_candidates = []
+                            if tl in emg_overrides and emg_overrides[tl] in g_phases:
+                                exit_candidates = [emg_overrides[tl]]
+                            else:
+                                for rp in g_phases:
+                                    if (
+                                        not shield.has_wrong_side_conflict(tl, raw_phases[rp].state)
+                                        and shield.is_phase_safe(tl, raw_phases[rp].state, count_veto=False, saturated=sat)
+                                    ):
+                                        exit_candidates.append(rp)
+                            if exit_candidates and (step - all_red_start[i]) >= YELLOW_DURATION:
+                                best_rp = max(
+                                    exit_candidates,
+                                    key=lambda rp: (
+                                        float(last_logits_np[i][g_phases.index(rp)])
+                                        if last_logits_np is not None else 0.0
+                                    ),
+                                )
+                                # setRedYellowGreenState switches SUMO to an online program;
+                                # restore the original program so setPhase works again.
+                                try:
+                                    traci.trafficlight.setProgram(tl, program_ids[tl])
+                                except Exception:
+                                    pass
+                                traci.trafficlight.setPhase(tl, best_rp)
+                                traci.trafficlight.setPhaseDuration(tl, HOLD_SECONDS)
+                                curr_act[i] = g_phases.index(best_rp)
+                                green_timer[i] = 0.0
+                                all_red[i] = False
+                                if tl in emg_overrides and emg_overrides[tl] == best_rp:
+                                    shield.emergency_overrides += 1
+                                continue
+                            if (step - all_red_start[i]) >= ALL_RED_MAX_HOLD:
+                                release_a = min(
+                                    range(len(g_phases)),
+                                    key=lambda a_i: shield.max_downstream_occupancy(
+                                        tl, raw_phases[g_phases[a_i]].state
+                                    ),
+                                )
+                                try:
+                                    traci.trafficlight.setProgram(tl, program_ids[tl])
+                                except Exception:
+                                    pass
+                                traci.trafficlight.setPhase(tl, g_phases[release_a])
+                                traci.trafficlight.setPhaseDuration(tl, HOLD_SECONDS)
+                                curr_act[i] = release_a
+                                green_timer[i] = 0.0
+                                all_red[i] = False
+                                continue
+                            continue
+
                         if tl in emg_overrides and emg_overrides[tl] in g_phases:
                             chosen_raw = emg_overrides[tl]
                             act_idx = g_phases.index(chosen_raw)
@@ -470,6 +530,15 @@ def run_single_eval(
                             if overridden_here:
                                 override_total += 1
 
+                        if chosen_raw is None:
+                            # Every green phase serves a wrong-side lane: hold all-red until a
+                            # safe phase returns or ALL_RED_MAX_HOLD expires.
+                            traci.trafficlight.setRedYellowGreenState(tl, shield.all_red_state(tl))
+                            all_red[i] = True
+                            all_red_start[i] = step
+                            green_timer[i] = 0.0
+                            continue
+
                         if chosen_raw != curr_raw:
                             y_raw = graph.yellow_map.get(tl, {}).get(curr_raw)
                             if y_raw is not None:
@@ -501,6 +570,8 @@ def run_single_eval(
                         if curr_act[i] >= len(g_phases):
                             curr_act[i] = int(curr_act[i]) % len(g_phases)
                         curr_raw = g_phases[curr_act[i]]
+                        if all_red[i]:
+                            continue
                         chosen_raw, act_idx = curr_raw, int(curr_act[i])
                         if active_ws and shield.has_wrong_side_conflict(tl, raw_phases[curr_raw].state):
                             shield.is_phase_safe(
@@ -518,6 +589,13 @@ def run_single_eval(
                             chosen_raw = emg_overrides[tl]
                             act_idx = g_phases.index(chosen_raw)
                             shield.emergency_overrides += 1
+
+                        if chosen_raw is None:
+                            traci.trafficlight.setRedYellowGreenState(tl, shield.all_red_state(tl))
+                            all_red[i] = True
+                            all_red_start[i] = step
+                            green_timer[i] = 0.0
+                            continue
 
                         if chosen_raw != curr_raw:
                             y_raw = graph.yellow_map.get(tl, {}).get(curr_raw)

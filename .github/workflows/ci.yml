@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # CPU build of torch first so pip does not pull the large CUDA build
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          # ultralytics is optional for the tests (YOLO detector only)
+          pip install numpy torch-geometric gymnasium opencv-python-headless sumolib traci pytest
+
+      - name: Compile check
+        run: python -m compileall -q src tests scripts
+
+      - name: Run test suite
+        run: python -m pytest -q
+
+      - name: Check .env is not tracked
+        run: |
+          if git ls-files --error-unmatch .env 2>/dev/null; then
+            echo "::error::.env is tracked by git. Remove it and rotate any keys."; exit 1
+          fi

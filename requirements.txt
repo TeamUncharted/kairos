@@ -1,12 +1,17 @@
 # SUMO binaries must be installed separately: https://sumo.dlr.de/docs/Downloads.php
+# On Windows/Linux/macOS you can also install them from PyPI: pip install eclipse-sumo==1.29.0
+# (it ships the sumo binary and tools/ that match traci/sumolib).
+# Versions pinned to the tested set for repeatable experiments (Python 3.10+).
 
-numpy>=1.26
-torch>=2.2
-torch-geometric>=2.5
-gymnasium>=0.29
-opencv-python>=4.9
-ultralytics>=8.1
-sumolib>=1.19
-traci>=1.19
-pytest>=8.0
-matplotlib>=3.8
+numpy==2.6.0
+# torch 2.16 removed torch.jit.script/trace, which torch-geometric 2.8 imports at module load.
+# Stay on 2.15 until torch-geometric supports 2.16.
+torch==2.15.0
+torch-geometric==2.8.1
+gymnasium==1.4.0
+opencv-python==5.1.0.95
+ultralytics==8.4.267
+sumolib==1.29.0
+traci==1.29.0
+pytest==9.2.0
+matplotlib==3.11.2

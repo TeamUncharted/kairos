@@ -124,6 +124,18 @@ class NeuroSymbolicSafetyShield:
             pass
         return False
 
+    def all_red_state(self, tl: str) -> str:
+        """All-red signal state string for a junction (no green anywhere).
+
+        Used as a last-resort fallback when every green phase serves a lane with a
+        wrong-side conflict, so no green phase is safe.
+        """
+        try:
+            n = len(traci.trafficlight.getRedYellowGreenState(tl))
+        except Exception:
+            n = 0
+        return "r" * n
+
     def has_wrong_side_conflict(self, tl: str, target_state: str) -> bool:
         if tl not in self._link_cache:
             self._link_cache[tl] = traci.trafficlight.getControlledLinks(tl)

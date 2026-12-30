@@ -67,10 +67,10 @@ The evaluator blocks a road and, for two 25-second windows, tells the shield tha
 |---|---|---:|---:|---:|
 | Bengaluru MG Road | on | 0.0 | 462.9 | 494.0 |
 | Bengaluru MG Road | off | 24.2 | 502.0 | 634.7 |
-| Delhi CP | on | 48.8 | 347.7 | 151.5 |
+| Delhi CP | on | 0.0 | 346.4 | 151.5 |
 | Delhi CP | off | 58.8 | 337.8 | 158.9 |
 
-The shield removes the exposure in Bengaluru but only part of it in Delhi. There, at some junctions every green phase serves the flagged lane, and the shield has no all-red state to fall back on. In Delhi, time loss is also slightly higher with the shield on.
+The shield removes the exposure in both cities. At some Delhi junctions every green phase serves the flagged lane. For this case the shield holds an all-red state (`all_red_state` in `src/env/safety_shield.py`, applied in `src/evaluate.py` and `src/env/sumo_env.py`, held up to 30 s) until a safe green phase returns. In Delhi, time loss is slightly higher with the shield on (346.4 s against 337.8 s). The Bengaluru shield-on rows and the shield-off rows are from the original SUMO 1.29.0 run; the Delhi shield-on rows were re-run with the all-red fallback (same SUMO version, Python 3.15.3).
 
 ### Sensor noise (Delhi CP)
 
@@ -108,7 +108,7 @@ kairos/
 
 ## Setup
 
-Use Python 3.10 or newer. On Windows, the tests and a sample evaluation were also run on Python 3.14.6. Create and activate a virtual environment, then install the Python packages:
+Use Python 3.10 or newer. On Windows, the tests were also run on Python 3.14.6 and Python 3.15.3. Create and activate a virtual environment, then install the Python packages:
 
 ```bash
 python -m venv .venv
@@ -130,11 +130,11 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Install the SUMO application separately from the [official downloads page](https://sumo.dlr.de/docs/Downloads.php). Add the SUMO `bin` directory to `PATH` and set `SUMO_HOME` to the SUMO installation directory. The Python packages `sumolib` and `traci` are listed in `requirements.txt`; they do not install the SUMO application itself.
+Install the SUMO application from the [official downloads page](https://sumo.dlr.de/docs/Downloads.php) or, where wheels are available, from PyPI (`pip install eclipse-sumo==1.29.0`; it ships `sumo` and `tools/` matching `traci`/`sumolib`). Add the SUMO `bin` directory to `PATH` and set `SUMO_HOME` to the SUMO installation directory (the PyPI `sumo` package exposes it as `sumo.SUMO_HOME`). The Python packages `sumolib` and `traci` in `requirements.txt` do not install the SUMO application itself.
 
 ## Quick checks
 
-These checks do not start a SUMO simulation, but they require the Python dependencies and the included model checkpoint:
+These checks do not start a SUMO simulation, but they require the Python dependencies (OpenCV only for the one camera-frame test, which is skipped if it is missing) and the included model checkpoint:
 
 ```bash
 python -m compileall -q src tests
@@ -193,8 +193,8 @@ Network and route data derived from OpenStreetMap is © OpenStreetMap contributo
 
 - Advisory only: the edge runtime sets `actuate_relays=False` unconditionally. Physical cabinet actuation is not implemented.
 - Perception: the CCTV adapter estimates approach-level counts and rough motion from one camera. It does not track vehicle identities, provide calibrated speed measurements or detect emergency vehicles. Its region presets require calibration.
-- Safety: the safety shield is tested in simulation and has no all-red fallback. This project is not certified for deployment on live traffic infrastructure.
-- Dependencies: `requirements.txt` uses minimum versions. For a repeatable experiment, record the exact Python and package versions from the machine that runs it.
+- Safety: the safety shield is tested in simulation and is not certified for deployment on live traffic infrastructure. It now has an all-red fallback for wrong-side conflicts where every green phase serves the flagged lane.
+- Dependencies: `requirements.txt` pins the tested package versions. For a repeatable experiment, also record the SUMO version and exact Python version from the machine that runs it.
 
 ## Team UNCHARTED
 

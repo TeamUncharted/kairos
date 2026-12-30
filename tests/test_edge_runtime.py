@@ -438,6 +438,7 @@ def test_sensor_dropout_and_recovery_sequence():
     assert d3.mode == "HYBRID_AI" and ctrl.hidden is not None and d3.actuate_relays is False
 
 def test_cctv_first_frame_uses_neutral_speed_until_motion_can_be_estimated(monkeypatch):
+    pytest.importorskip("cv2")
     extractor = LaneVisionExtractor(100, 100, use_yolo=False)
     boxes = [(45, 15, 55, 25, 2, 0.9)]
     monkeypatch.setattr(extractor, "_detect_boxes", lambda frame: boxes)
