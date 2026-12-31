@@ -4,8 +4,6 @@
 # Versions pinned to the tested set for repeatable experiments (Python 3.10+).
 
 numpy==2.6.0
-# torch 2.16 removed torch.jit.script/trace, which torch-geometric 2.8 imports at module load.
-# Stay on 2.15 until torch-geometric supports 2.16.
 torch==2.15.0
 torch-geometric==2.8.1
 gymnasium==1.4.0
@@ -15,3 +13,4 @@ sumolib==1.29.0
 traci==1.29.0
 pytest==9.2.0
 matplotlib==3.11.2
+sentence-transformers
